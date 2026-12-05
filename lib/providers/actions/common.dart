@@ -91,20 +91,7 @@ class CommonAction extends _$CommonAction {
   }
 
   Future<bool> autoCheckUpdate() async {
-    final setting = ref.read(appSettingProvider);
-    if (!setting.autoCheckUpdate) return false;
-    final Map<String, dynamic>? res;
-    try {
-      res = await request.checkForUpdate(setting.updateChannel);
-    } catch (error) {
-      commonPrint.log(
-        'checkForUpdate failed: ${compactError(error)}',
-        logLevel: LogLevel.warning,
-      );
-      return false;
-    }
-    await checkUpdateResultHandle(data: res);
-    return res != null;
+    return false;
   }
 
   TextSpan _releaseSpan(BuildContext context, String tagName, String? body) {

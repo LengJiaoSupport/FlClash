@@ -144,7 +144,8 @@ void main() {
       expect(restored.openLogs, false);
       expect(restored.closeConnections, true);
       expect(restored.tabAnimation, TabAnimation.fade);
-      expect(restored.autoCheckUpdate, true);
+      expect(restored.autoCheckUpdate, false);
+      expect(restored.checkCertificate, false);
       expect(restored.sidebarExpanded, true);
       expect(restored.minimizeOnExit, true);
       expect(restored.restoreStrategy, RestoreStrategy.compatible);
@@ -606,15 +607,15 @@ void main() {
       expect(config.geodataLoader, GeodataLoader.memconservative);
       expect(config.interfaceNameMode, InterfaceNameMode.clear);
       expect(config.interfaceName, '');
-      expect(config.geoAutoUpdate, isTrue);
+      expect(config.geoAutoUpdate, isFalse);
       expect(config.geoUpdateInterval, 24);
     });
 
     test(
       'missing geo auto-update uses the default and saved false stays off',
       () {
-        expect(PatchClashConfig.fromJson({}).geoAutoUpdate, isTrue);
-        expect(PatchClashConfig.safeFormJson(null).geoAutoUpdate, isTrue);
+        expect(PatchClashConfig.fromJson({}).geoAutoUpdate, isFalse);
+        expect(PatchClashConfig.safeFormJson(null).geoAutoUpdate, isFalse);
         final saved = PatchClashConfig.fromJson({'geo-auto-update': false});
         expect(saved.geoAutoUpdate, isFalse);
         expect(
@@ -625,18 +626,18 @@ void main() {
     );
 
     test(
-      'live update params default geo auto-update on and preserve false',
+      'live update params default geo auto-update off and preserve true',
       () {
         final params = const PatchClashConfig().toUpdateParams(
           authentication: const [],
           options: const CoreOptions(testUrl: ''),
         );
         final json = jsonDecode(jsonEncode(params)) as Map<String, Object?>;
-        expect(json.remove('geo-auto-update'), isTrue);
-        expect(UpdateParams.fromJson(json).geoAutoUpdate, isTrue);
-        expect(UpdateParams.fromJson(json).geoUpdateInterval, 24);
-        json['geo-auto-update'] = false;
+        expect(json.remove('geo-auto-update'), isFalse);
         expect(UpdateParams.fromJson(json).geoAutoUpdate, isFalse);
+        expect(UpdateParams.fromJson(json).geoUpdateInterval, 24);
+        json['geo-auto-update'] = true;
+        expect(UpdateParams.fromJson(json).geoAutoUpdate, isTrue);
       },
     );
 

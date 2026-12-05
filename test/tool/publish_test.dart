@@ -220,28 +220,15 @@ void main() {
     return workflow['jobs']['upload']['steps'] as YamlList;
   }
 
-  test('a release is announced once its packages are out, and pruned last', () {
+  test('a custom release publishes only to this repository', () {
     final steps = [
       for (final step in releaseSteps()) (step as YamlMap)['name'] as String?,
     ];
-    int at(String name) {
-      expect(steps, contains(name));
-      return steps.indexOf(name);
-    }
 
-    final announced = at('Post to Telegram');
-    expect(announced, greaterThan(at('Release')));
-    expect(announced, greaterThan(at('Push to Homebrew tap')));
-    expect(announced, greaterThan(at('Push to fdroid repo')));
-    expect(at('Delete superseded prereleases'), steps.length - 1);
-  });
-
-  test('the prune fails when a page of the release list does', () {
-    final prune = releaseSteps().cast<YamlMap>().singleWhere(
-      (step) => step['name'] == 'Delete superseded prereleases',
-    );
-
-    expect(prune['run'], contains('gh api --paginate'));
-    expect(prune['shell'], 'bash', reason: 'GitHub adds pipefail to bash');
+    expect(steps, isNot(contains('Post to Telegram')));
+    expect(steps, isNot(contains('Push to Homebrew tap')));
+    expect(steps, isNot(contains('Push to fdroid repo')));
+    expect(steps, isNot(contains('Delete superseded prereleases')));
+    expect(steps.last, 'Release');
   });
 }

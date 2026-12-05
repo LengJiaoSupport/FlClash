@@ -1,12 +1,6 @@
-import 'dart:async';
-import 'dart:convert';
-import 'dart:typed_data';
-
-import 'package:dio/dio.dart';
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/l10n_labels.dart';
-import 'package:fl_clash/common/request.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/models.dart';
@@ -33,24 +27,6 @@ import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 import '../plugins/code_forge/support.dart';
 import '../helpers/host_scaffold.dart';
-
-class _PendingAdapter implements HttpClientAdapter {
-  final response = Completer<ResponseBody>();
-  int requests = 0;
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) {
-    requests++;
-    return response.future;
-  }
-
-  @override
-  void close({bool force = false}) {}
-}
 
 class _TestScripts extends Scripts {
   _TestScripts(this.initial);
@@ -274,9 +250,7 @@ void main() {
     expect(tester.takeException(), null);
   });
 
-  testWidgets('about view sets updates between the hero and more', (
-    tester,
-  ) async {
+  testWidgets('about view does not expose application updates', (tester) async {
     final container = _containerFor(tester, size: const Size(1400, 2000));
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -286,101 +260,11 @@ void main() {
     );
     await tester.pump();
     final l10n = currentAppLocalizations;
-    final hero = find.byWidgetPredicate(
-      (widget) => widget.runtimeType.toString() == '_AboutHero',
-    );
-    final update = tester.getRect(find.widgetWithText(ListHeader, l10n.update));
-    expect(update.top, greaterThan(tester.getRect(hero).bottom));
-    expect(
-      update.bottom,
-      lessThan(tester.getRect(find.text(l10n.autoCheckUpdate)).top),
-    );
-    expect(
-      tester.getRect(find.text(l10n.autoCheckUpdate)).top,
-      lessThan(tester.getRect(find.text(l10n.updateChannel)).top),
-    );
-    expect(
-      tester.getRect(find.text(l10n.updateChannel)).bottom,
-      lessThan(tester.getRect(find.widgetWithText(ListHeader, l10n.more)).top),
-    );
-    expect(find.byGlyph(AppGlyphs.autoCheckUpdate), findsOneWidget);
-    expect(find.byGlyph(AppGlyphs.updateChannel), findsOneWidget);
-    final titleStart = tester.getRect(find.text(l10n.project)).left;
-    expect(tester.getRect(find.text(l10n.autoCheckUpdate)).left, titleStart);
-    expect(tester.getRect(find.text(l10n.updateChannel)).left, titleStart);
-    final linkRowHeight = tester
-        .getSize(find.widgetWithText(ListItem, l10n.project))
-        .height;
-    expect(tester.getSize(find.byType(ConfigToggleItem)).height, linkRowHeight);
-    expect(
-      tester.getSize(find.byType(ConfigOptionsItem<UpdateChannel>)).height,
-      linkRowHeight,
-    );
-
-    expect(container.read(appSettingProvider).autoCheckUpdate, isTrue);
-    await tester.tap(
-      find.descendant(
-        of: find.widgetWithText(ListItem, l10n.autoCheckUpdate),
-        matching: find.byType(Switch),
-      ),
-    );
-    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListHeader, l10n.update), findsNothing);
+    expect(find.text(l10n.autoCheckUpdate), findsNothing);
+    expect(find.text(l10n.updateChannel), findsNothing);
+    expect(find.text(l10n.checkUpdate), findsNothing);
     expect(container.read(appSettingProvider).autoCheckUpdate, isFalse);
-
-    expect(
-      container.read(appSettingProvider).updateChannel,
-      UpdateChannel.stable,
-    );
-    await tester.tap(find.text(l10n.updateChannel));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(l10n.updateChannelPre));
-    await tester.pumpAndSettle();
-    expect(container.read(appSettingProvider).updateChannel, UpdateChannel.pre);
-    expect(find.text(l10n.updateChannelPre), findsOneWidget);
-    expect(tester.takeException(), null);
-  });
-
-  testWidgets('about view shows progress while checking for updates', (
-    tester,
-  ) async {
-    final container = _containerFor(tester);
-    final originalAdapter = request.dio.httpClientAdapter;
-    addTearDown(() => request.dio.httpClientAdapter = originalAdapter);
-    final adapter = _PendingAdapter();
-    request.dio.httpClientAdapter = adapter;
-
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const TestApp(child: AboutView()),
-      ),
-    );
-    await tester.pump();
-    expect(tester.widget<LoadingBar>(find.byType(LoadingBar)).active, isFalse);
-
-    await tester.tap(find.text('Check for updates'));
-    await tester.pump();
-    expect(tester.widget<LoadingBar>(find.byType(LoadingBar)).active, isTrue);
-
-    await tester.tap(find.text('Check for updates'));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(adapter.requests, 1);
-
-    adapter.response.complete(
-      ResponseBody.fromString(
-        jsonEncode({'tag_name': 'v0.0.0'}),
-        200,
-        headers: {
-          Headers.contentTypeHeader: [Headers.jsonContentType],
-        },
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pumpAndSettle();
-
-    expect(tester.widget<LoadingBar>(find.byType(LoadingBar)).active, isFalse);
-    expect(find.text('The app is already up to date'), findsOneWidget);
     expect(tester.takeException(), null);
   });
 
