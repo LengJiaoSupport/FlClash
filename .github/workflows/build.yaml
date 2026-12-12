@@ -583,7 +583,8 @@ jobs:
         shell: bash
         run: |
           version=$(jq -r '.artifacts[0].version' dist/manifest.json)
-          sed -e "s|TAG|${{ github.ref_name }}|g" -e "s|VERSION|$version|g" \
+          asset_version="${version%%-custom*}"
+          sed -e "s|TAG|${{ github.ref_name }}|g" -e "s|VERSION|$asset_version|g" \
             ./.github/release_template.md >> release.md
           sed -i \
             -e 's|chen08209/FlClash|LengJiaoSupport/FlClash|g' \
@@ -600,19 +601,25 @@ jobs:
         shell: bash
         run: |
           version=$(jq -r '.artifacts[0].version' dist/manifest.json)
+          asset_version="${version%%-custom*}"
           rename() {
             test -f "dist/$1"
             mv "dist/$1" "dist/$2"
           }
-          rename "FlClash-$version-android-arm64.apk" "FlClash-$version-android-arm64-v8a.apk"
-          rename "FlClash-$version-android-armv7.apk" "FlClash-$version-android-armeabi-v7a.apk"
-          rename "FlClash-$version-android-amd64.apk" "FlClash-$version-android-x86_64.apk"
-          rename "FlClash-$version-windows-amd64-portable.zip" "FlClash-$version-windows-amd64.zip"
-          rename "FlClash-$version-windows-arm64-portable.zip" "FlClash-$version-windows-arm64.zip"
-          rename "FlClash-$version-macos-amd64.dmg" "FlClash-$version-macos-amd64-Intel.dmg"
-          rename "FlClash-$version-macos-arm64.dmg" "FlClash-$version-macos-arm64-M.dmg"
+          rename "FlClash-$version-android-arm64.apk" "FlClash-$asset_version-android-arm64-v8a.apk"
+          rename "FlClash-$version-android-armv7.apk" "FlClash-$asset_version-android-armeabi-v7a.apk"
+          rename "FlClash-$version-android-amd64.apk" "FlClash-$asset_version-android-x86_64.apk"
+          rename "FlClash-$version-windows-amd64-portable.zip" "FlClash-$asset_version-windows-amd64.zip"
+          rename "FlClash-$version-windows-arm64-portable.zip" "FlClash-$asset_version-windows-arm64.zip"
+          rename "FlClash-$version-macos-amd64.dmg" "FlClash-$asset_version-macos-amd64-Intel.dmg"
+          rename "FlClash-$version-macos-arm64.dmg" "FlClash-$asset_version-macos-arm64-M.dmg"
           rm -f dist/manifest.json "dist/FlClash-$version-SHA256SUMS"
-          (cd dist && sha256sum FlClash-* > "FlClash-$version-SHA256SUMS")
+          if [[ "$version" != "$asset_version" ]]; then
+            for path in dist/FlClash-$version-*; do
+              mv "$path" "${path/FlClash-$version-/FlClash-$asset_version-}"
+            done
+          fi
+          (cd dist && sha256sum FlClash-* > "FlClash-$asset_version-SHA256SUMS")
 
       - name: Release
         uses: softprops/action-gh-release@v2
